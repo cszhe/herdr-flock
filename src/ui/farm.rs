@@ -8,7 +8,7 @@ use ratatui::{
 
 use crate::animation::sprites::{get_sprite, Px, SPRITE_CHAR_HEIGHT, SPRITE_CHAR_WIDTH, SPRITE_PX_HEIGHT, SPRITE_PX_WIDTH};
 use crate::app::{App, Atmosphere, WeatherKind};
-use crate::model::sheep::SheepState;
+use crate::model::sheep::AgentStatus;
 
 // ─── Color utilities ────────────────────────────────────────────────────────
 
@@ -346,7 +346,7 @@ fn render_sheep(frame: &mut Frame, app: &App, area: Rect, bg_color: Color, night
             continue;
         }
 
-        let working_pulse = sheep.state == SheepState::Working && app.tick_count % 8 < 4;
+        let wool = wool_color(sheep.status);
 
         for char_row in 0..SPRITE_CHAR_HEIGHT as usize {
             let px_row_top = char_row * 2;
@@ -361,7 +361,7 @@ fn render_sheep(frame: &mut Frame, app: &App, area: Rect, bg_color: Color, night
                     Px::T
                 };
 
-                let (ch, fg, bg) = half_block(top_px, bot_px, working_pulse, bg_color, night_t);
+                let (ch, fg, bg) = half_block(top_px, bot_px, wool, bg_color, night_t);
                 spans.push(Span::styled(ch, Style::default().fg(fg).bg(bg)));
             }
 
@@ -390,7 +390,7 @@ fn render_sheep(frame: &mut Frame, app: &App, area: Rect, bg_color: Color, night
     }
 }
 
-fn half_block(top: Px, bot: Px, working_pulse: bool, bg_color: Color, night_t: f32) -> (&'static str, Color, Color) {
+fn half_block(top: Px, bot: Px, wool: (u8, u8, u8), bg_color: Color, night_t: f32) -> (&'static str, Color, Color) {
     if top == Px::Z || bot == Px::Z {
         let zzz = Color::Rgb(
             lerp_u8(180, 80, night_t),
@@ -398,13 +398,13 @@ fn half_block(top: Px, bot: Px, working_pulse: bool, bg_color: Color, night_t: f
             lerp_u8(220, 120, night_t),
         );
         let other_px = if top == Px::Z { bot } else { top };
-        let other_color = px_color(other_px, working_pulse, bg_color, night_t);
+        let other_color = px_color(other_px, wool, bg_color, night_t);
         let bg = if other_px == Px::T { bg_color } else { other_color };
         return ("z", zzz, bg);
     }
 
-    let top_color = px_color(top, working_pulse, bg_color, night_t);
-    let bot_color = px_color(bot, working_pulse, bg_color, night_t);
+    let top_color = px_color(top, wool, bg_color, night_t);
+    let bot_color = px_color(bot, wool, bg_color, night_t);
 
     match (top, bot) {
         (Px::T, Px::T) => (" ", bg_color, bg_color),
@@ -415,20 +415,23 @@ fn half_block(top: Px, bot: Px, working_pulse: bool, bg_color: Color, night_t: f
     }
 }
 
-fn px_color(px: Px, working_pulse: bool, bg_color: Color, night_t: f32) -> Color {
+fn px_color(px: Px, wool: (u8, u8, u8), bg_color: Color, night_t: f32) -> Color {
     let dim = 1.0 - night_t * 0.60;
     match px {
         Px::T | Px::Z => bg_color,
         Px::K => dim_color(20, 20, 20, dim),
-        Px::W => {
-            if working_pulse {
-                dim_color(255, 240, 100, dim)
-            } else {
-                dim_color(250, 250, 250, dim)
-            }
-        }
+        Px::W => dim_color(wool.0, wool.1, wool.2, dim),
         Px::B => dim_color(210, 180, 140, dim),
         Px::M => dim_color(180, 40, 40, dim),
+    }
+}
+
+fn wool_color(status: AgentStatus) -> (u8, u8, u8) {
+    match status {
+        AgentStatus::Working => (255, 240, 100),
+        AgentStatus::Blocked => (230, 55, 55),
+        AgentStatus::Done => (150, 175, 210),
+        AgentStatus::Idle => (250, 250, 250),
     }
 }
 

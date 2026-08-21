@@ -9,6 +9,17 @@ pub enum SheepState {
     Working,
 }
 
+// Strict herdr agent status; unlike SheepState it is never mutated by the
+// cosmetic tick loop, so wool color always reflects the real agent.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub enum AgentStatus {
+    #[default]
+    Idle,
+    Working,
+    Blocked,
+    Done,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Direction {
     Up,
@@ -34,6 +45,7 @@ pub struct Sheep {
     pub project: String,
     pub agent: String,
     pub state: SheepState,
+    pub status: AgentStatus,
     pub direction: Direction,
     #[serde(skip)]
     pub x: f32,

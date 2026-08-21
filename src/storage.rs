@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use chrono::{DateTime, Utc};
 use rusqlite::{params, Connection};
 
-use crate::model::sheep::{Direction, Sheep, SheepState};
+use crate::model::sheep::{AgentStatus, Direction, Sheep, SheepState};
 
 fn db_path() -> PathBuf {
     let dir = dirs::data_local_dir()
@@ -115,6 +115,7 @@ pub fn load_flock() -> Vec<Sheep> {
                 born,
                 died,
                 state: SheepState::Idle,
+                status: AgentStatus::Idle,
                 direction: Direction::Down,
                 x: 0.0,
                 y: 0.0,

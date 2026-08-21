@@ -7,7 +7,7 @@ use rand::Rng;
 use crate::herdr::{HerdrEvent, SnapshotAgent};
 use crate::mock;
 use crate::model::farm::Farm;
-use crate::model::sheep::{Direction, NameMode, Sheep, SheepState};
+use crate::model::sheep::{AgentStatus, Direction, NameMode, Sheep, SheepState};
 use crate::storage;
 use crate::ui;
 
@@ -433,6 +433,7 @@ impl App {
                         if !active_panes.contains(&sheep.pane_id) {
                             sheep.died = Some(Utc::now());
                             sheep.state = SheepState::Sleeping;
+                            sheep.status = AgentStatus::Done;
                         }
                     }
                 }
@@ -449,7 +450,11 @@ impl App {
             .iter_mut()
             .find(|s| s.is_alive() && s.pane_id == agent.pane_id)
         {
-            sheep.state = map_agent_status(&agent.agent_status);
+            let status = map_agent_status(&agent.agent_status);
+            if status != sheep.status {
+                sheep.status = status;
+                sheep.state = state_for_status(status);
+            }
             return;
         }
 
@@ -463,6 +468,7 @@ impl App {
             .unwrap_or_else(|| agent.workspace_id.clone());
 
         let name = random_sheep_name(&mut rng);
+        let status = map_agent_status(&agent.agent_status);
 
         let sheep = Sheep {
             id: format!("{}:{}", agent.pane_id, name),
@@ -472,7 +478,8 @@ impl App {
             died: None,
             project,
             agent: agent.agent.clone().unwrap_or_else(|| "claude".to_string()),
-            state: map_agent_status(&agent.agent_status),
+            state: state_for_status(status),
+            status,
             direction: match rng.gen_range(0..4) {
                 0 => Direction::Up,
                 1 => Direction::Down,
@@ -603,12 +610,21 @@ impl App {
     }
 }
 
-fn map_agent_status(status: &str) -> SheepState {
+fn map_agent_status(status: &str) -> AgentStatus {
     match status {
-        "working" => SheepState::Working,
-        "blocked" => SheepState::Eating,
-        "done" => SheepState::Sleeping,
-        _ => SheepState::Idle,
+        "working" => AgentStatus::Working,
+        "blocked" => AgentStatus::Blocked,
+        "done" => AgentStatus::Done,
+        _ => AgentStatus::Idle,
+    }
+}
+
+fn state_for_status(status: AgentStatus) -> SheepState {
+    match status {
+        AgentStatus::Working => SheepState::Working,
+        AgentStatus::Blocked => SheepState::Eating,
+        AgentStatus::Done => SheepState::Sleeping,
+        AgentStatus::Idle => SheepState::Idle,
     }
 }
 

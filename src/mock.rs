@@ -3,7 +3,7 @@ use rand::Rng;
 
 use crate::animation::sprites::{SPRITE_CHAR_HEIGHT, SPRITE_CHAR_WIDTH};
 use crate::model::farm::Farm;
-use crate::model::sheep::{Direction, Sheep, SheepState};
+use crate::model::sheep::{AgentStatus, Direction, Sheep, SheepState};
 
 pub fn create_mock_farm() -> Farm {
     let mut farm = Farm::new(100, 40, false);
@@ -51,6 +51,16 @@ pub fn create_mock_farm() -> Farm {
                     1 => SheepState::Eating,
                     2 => SheepState::Sleeping,
                     _ => SheepState::Working,
+                }
+            },
+            status: if is_dead {
+                AgentStatus::Done
+            } else {
+                match rng.gen_range(0..4) {
+                    0 => AgentStatus::Idle,
+                    1 => AgentStatus::Blocked,
+                    2 => AgentStatus::Done,
+                    _ => AgentStatus::Working,
                 }
             },
             direction: match rng.gen_range(0..4) {
